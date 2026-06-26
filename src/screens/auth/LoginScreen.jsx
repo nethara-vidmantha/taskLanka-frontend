@@ -13,19 +13,56 @@ import { useRouter } from 'expo-router';
 import Input from '../../components/Input';
 import Button from '../../components/Button';
 
+import { Alert } from "react-native";
+import { loginUser } from "../../api/auth.api";
+import { saveToken } from "../../utils/tokenStorage";
+
 export default function LoginScreen() {
   const router = useRouter(); 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
+  if (!email || !password) {
+    Alert.alert("Error", "Please enter your email and password.");
+    return;
+  }
+
+  try {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      router.replace('/home'); 
-    }, 1500);
-  };
+
+    const payload = {
+  email: email.trim(),
+  password: password.trim(),
+};
+
+console.log("Sending payload:", payload);
+
+const response = await loginUser(payload);
+
+console.log("Backend response:", response);
+
+    if (response.success) {
+      await saveToken(response.data.token);
+
+      Alert.alert("Success", response.message);
+
+      router.replace("/home");
+    } else {
+      Alert.alert("Login Failed", response.message);
+    }
+  } catch (error) {
+  console.log("Status:", error.response?.status);
+  console.log("Response:", error.response?.data);
+  console.log("Error:", error);
+
+  Alert.alert(
+    "Login Failed",
+    error.response?.data?.message || "Something went wrong."
+  );
+}
+};
 
   return (
     <SafeAreaView style={styles.container}>

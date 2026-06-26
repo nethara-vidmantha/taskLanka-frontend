@@ -13,6 +13,9 @@ import { useRouter } from 'expo-router';
 
 import Input from '../../components/Input';
 import Button from '../../components/Button';
+import { Alert } from 'react-native';
+import { registerUser } from '../../api/auth.api';
+import { saveToken } from '../../utils/tokenStorage';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -25,12 +28,67 @@ export default function RegisterScreen() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
+  if (
+    !fullName ||
+    !email ||
+    !phone ||
+    !district ||
+    !password ||
+    !confirmPassword
+  ) {
+    Alert.alert("Error", "Please fill all fields.");
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    Alert.alert("Error", "Passwords do not match.");
+    return;
+  }
+
+  if (!agreedToTerms) {
+    Alert.alert("Error", "Please accept the Terms and Conditions.");
+    return;
+  }
+
+  try {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-  };
+
+    const response = await registerUser({
+      fullName,
+      email,
+      password,
+      phone,
+      role: "customer",
+      district,
+      language: "english",
+    });
+
+    if (response.success) {
+      await saveToken(response.data.token);
+
+      Alert.alert(
+        "Success",
+        "Account created successfully!",
+        [
+          {
+            text: "OK",
+            onPress: () => router.replace("/"),
+          },
+        ]
+      );
+    }
+  } catch (error) {
+    console.log(error.response?.data);
+
+    Alert.alert(
+      "Registration Failed",
+      error.response?.data?.message || "Something went wrong."
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <SafeAreaView style={styles.container}>
