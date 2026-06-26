@@ -23,7 +23,7 @@ export default function LoginScreen() {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      // router.replace('/home'); 
+      router.replace('/home'); 
     }, 1500);
   };
 
