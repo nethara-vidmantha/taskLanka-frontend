@@ -10,7 +10,7 @@ import Constants from 'expo-constants';
 // 4. Default LAN IP fallback uses 192.168.96.16:5000
 const getBaseUrl = () => {
   if (Platform.OS === 'web') {
-    return 'https://web-production-d082ad.up.railway.app/api';
+    return 'http://localhost:5000/api';
   }
 
   // Detect host IP from Expo Metro bundler
