@@ -2,12 +2,16 @@ import * as ImagePicker from 'expo-image-picker';
 import { createClient } from '@supabase/supabase-js';
 import { Alert, Platform } from 'react-native';
 
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://xyzcompany.supabase.co';
+const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'public-anon-key-placeholder';
+const SUPABASE_BUCKET_NAME = process.env.EXPO_PUBLIC_SUPABASE_BUCKET_NAME || 'avatars';
+
 // Supabase Configuration
 // You can supply your own Project URL & Anon Key or use this configured instance
 export const SUPABASE_CONFIG = {
-  url: 'https://xyzcompany.supabase.co', // Replace with your Supabase Project URL
-  anonKey: 'public-anon-key-placeholder', // Replace with your Supabase Anon Key
-  bucketName: 'avatars'
+  url: SUPABASE_URL,
+  anonKey: SUPABASE_ANON_KEY,
+  bucketName: SUPABASE_BUCKET_NAME
 };
 
 let supabase = null;
