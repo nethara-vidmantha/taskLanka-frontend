@@ -1,2 +1,5 @@
-node_modules
-.env
+node_modules/
+.expo/
+.env.local
+dist/
+web-build/
