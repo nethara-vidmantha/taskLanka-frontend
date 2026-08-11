@@ -13,6 +13,7 @@ import { Star, MessageSquare, ArrowLeft, CheckCircle2 } from 'lucide-react-nativ
 import { COLORS, SIZES, SHADOWS } from '../../constants/theme';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { reviewApi } from '../../api';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import StarRating from '../../components/common/StarRating';
