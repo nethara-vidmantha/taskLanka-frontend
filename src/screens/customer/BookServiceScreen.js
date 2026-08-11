@@ -68,18 +68,20 @@ const BookServiceScreen = ({ navigation, route }) => {
 
     try {
       setLoading(true);
+      const safeNotes = (notes || '').trim() || 'Home service requested via TaskLanka';
       const bookingData = {
         workerId: worker?._id,
         serviceType: worker?.category || 'Home Service',
-        bookingDate: selectedDate,
-        bookingTime: selectedTime,
+        description: safeNotes,
+        notes: safeNotes,
+        bookingDate: selectedDate || todayStr,
+        bookingTime: selectedTime || '09:00 AM',
         location: {
-          district: selectedLocation?.district || workerDistrict,
-          address: addressDetails || selectedLocation?.address || `${selectedLocation?.district || 'Colombo'}, Sri Lanka`,
+          district: selectedLocation?.district || workerDistrict || 'Colombo',
+          address: (addressDetails || selectedLocation?.address || `${selectedLocation?.district || 'Colombo'}, Sri Lanka`).trim(),
           latitude: selectedLocation?.latitude || 6.9271,
           longitude: selectedLocation?.longitude || 79.8612
         },
-        notes: notes.trim(),
         hourlyRate: hourlyRate
       };
 
@@ -215,7 +217,7 @@ const BookServiceScreen = ({ navigation, route }) => {
             <Text style={styles.estTotalVal}>LKR {hourlyRate}</Text>
           </View>
           <Text style={styles.estDisclaimer}>
-            💡 Final bill is calculated based on exact hours worked upon service completion.
+            Final bill is calculated based on exact hours worked upon service completion.
           </Text>
         </View>
 
