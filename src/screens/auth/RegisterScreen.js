@@ -69,14 +69,16 @@ const RegisterScreen = ({ navigation }) => {
   const handlePickPhoto = async (fromCamera = false) => {
     try {
       setUploadingPhoto(true);
-      const publicUrl = await pickImageFromDevice(fromCamera);
-      if (publicUrl) {
-        setProfileImageUri(publicUrl);
-        // toast?.success?.('Profile photo uploaded to Supabase!');
+      const asset = await pickImageFromDevice(fromCamera);
+      if (asset) {
+        setProfileImageUri(asset.uri);
+        const publicUrl = await uploadImageToSupabase(asset, 'avatars');
+        if (publicUrl) {
+          setProfileImageUri(publicUrl);
+        }
       }
     } catch (err) {
       console.warn('Image pick error:', err);
-      // toast?.error?.('Could not process selected image.');
     } finally {
       setUploadingPhoto(false);
     }
