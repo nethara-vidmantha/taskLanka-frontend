@@ -17,7 +17,8 @@ import {
   Play,
   Square,
   QrCode,
-  DollarSign
+  DollarSign,
+  Check
 } from 'lucide-react-native';
 import { COLORS, SIZES, SHADOWS } from '../../constants/theme';
 import { bookingApi } from '../../api';
@@ -57,6 +58,15 @@ const WorkerBookingsScreen = ({ navigation }) => {
 
   const onRefresh = () => {
     setRefreshing(true);
+    fetchBookings();
+  };
+
+  const handlePaymentConfirmed = (bookingId) => {
+    setBookings((prev) =>
+      prev.map((b) =>
+        b._id === bookingId ? { ...b, paymentStatus: 'completed', status: 'Completed' } : b
+      )
+    );
     fetchBookings();
   };
 
@@ -118,49 +128,78 @@ const WorkerBookingsScreen = ({ navigation }) => {
             subtitle="Customer requests will appear here in real time."
           />
         ) : (
-          list.map((b) => (
-            <View key={b._id} style={styles.bookingCard}>
-              <View style={styles.cardHeader}>
-                <View>
-                  <Text style={styles.clientName}>{b.customerId?.name || 'Customer'}</Text>
-                  <Text style={styles.serviceName}>{b.serviceType}</Text>
+          list.map((b) => {
+            const isPaid =
+              b.paymentStatus === 'completed' ||
+              b.paymentStatus === 'paid' ||
+              b.paymentStatus === 'Completed';
+
+            return (
+              <View key={b._id} style={styles.bookingCard}>
+                <View style={styles.cardHeader}>
+                  <View>
+                    <Text style={styles.clientName}>{b.customerId?.name || 'Customer'}</Text>
+                    <Text style={styles.serviceName}>{b.serviceType}</Text>
+                  </View>
+                  <View style={styles.badgeRow}>
+                    <Badge
+                      label={b.status}
+                      variant={b.status === 'Completed' ? 'success' : b.status === 'In Progress' ? 'warning' : 'info'}
+                    />
+                    {isPaid ? (
+                      <View style={styles.paidPill}>
+                        <Check size={10} color="#166534" />
+                        <Text style={styles.paidPillText}>PAID</Text>
+                      </View>
+                    ) : b.status === 'Completed' ? (
+                      <View style={styles.unpaidPill}>
+                        <Clock size={10} color="#92400E" />
+                        <Text style={styles.unpaidPillText}>UNPAID</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-                <Badge
-                  label={b.status}
-                  variant={b.status === 'Completed' ? 'success' : b.status === 'In Progress' ? 'warning' : 'info'}
-                />
-              </View>
 
-              <View style={styles.infoRow}>
-                <Calendar size={13} color={COLORS.textSecondary} />
-                <Text style={styles.infoText}>{b.bookingDate} at {b.bookingTime}</Text>
-              </View>
+                <View style={styles.infoRow}>
+                  <Calendar size={13} color={COLORS.textSecondary} />
+                  <Text style={styles.infoText}>{b.bookingDate} at {b.bookingTime}</Text>
+                </View>
 
-              <View style={styles.infoRow}>
-                <MapPin size={13} color={COLORS.textSecondary} />
-                <Text style={styles.infoText}>{b.location?.district} • {b.location?.address}</Text>
-              </View>
+                <View style={styles.infoRow}>
+                  <MapPin size={13} color={COLORS.textSecondary} />
+                  <Text style={styles.infoText}>{b.location?.district} • {b.location?.address}</Text>
+                </View>
 
-              <View style={styles.cardFooter}>
-                <Text style={styles.billBreakdown}>
-                  {b.hoursWorked || 1} hr(s) @ LKR {b.hourlyRate}/hr
-                </Text>
-                <Text style={styles.totalPrice}>LKR {b.amount || (b.hourlyRate * (b.hoursWorked || 1))}</Text>
-              </View>
+                <View style={styles.cardFooter}>
+                  <Text style={styles.billBreakdown}>
+                    {b.hoursWorked || 1} hr(s) @ LKR {b.hourlyRate}/hr
+                  </Text>
+                  <Text style={styles.totalPrice}>LKR {b.amount || (b.hourlyRate * (b.hoursWorked || 1))}</Text>
+                </View>
 
-              {/* Show Payment QR button for completed jobs */}
-              {b.status === 'Completed' && (
-                <TouchableOpacity
-                  style={styles.collectPaymentBtn}
-                  onPress={() => setSelectedBookingForPayment(b)}
-                  activeOpacity={0.85}
-                >
-                  <QrCode size={16} color="#FFFFFF" />
-                  <Text style={styles.collectPaymentBtnText}>Show Payment QR / Collect Cash</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ))
+                {/* If Paid: Show green receipt info; If Unpaid: Show Collect Payment button */}
+                {b.status === 'Completed' && (
+                  isPaid ? (
+                    <View style={styles.paidBanner}>
+                      <CheckCircle2 size={16} color="#166534" />
+                      <Text style={styles.paidBannerText}>
+                        Payment Confirmed • {b.paymentMethod || 'LANKAQR / Cash'} (LKR {Number(b.amount || 1500).toLocaleString()})
+                      </Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.collectPaymentBtn}
+                      onPress={() => setSelectedBookingForPayment(b)}
+                      activeOpacity={0.85}
+                    >
+                      <QrCode size={16} color="#FFFFFF" />
+                      <Text style={styles.collectPaymentBtnText}>Show Payment QR / Collect Cash</Text>
+                    </TouchableOpacity>
+                  )
+                )}
+              </View>
+            );
+          })
         )}
       </ScrollView>
 
@@ -169,7 +208,7 @@ const WorkerBookingsScreen = ({ navigation }) => {
         visible={!!selectedBookingForPayment}
         booking={selectedBookingForPayment}
         onClose={() => setSelectedBookingForPayment(null)}
-        onPaymentConfirmed={() => fetchBookings()}
+        onPaymentConfirmed={handlePaymentConfirmed}
       />
     </SafeAreaView>
   );
@@ -228,6 +267,39 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8
   },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4
+  },
+  paidPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 4,
+    gap: 2
+  },
+  paidPillText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#166534'
+  },
+  unpaidPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 4,
+    gap: 2
+  },
+  unpaidPillText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#92400E'
+  },
   clientName: {
     fontSize: 15,
     fontWeight: '800',
@@ -283,6 +355,23 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '800'
+  },
+  paidBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0FDF4',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    marginTop: 10,
+    gap: 6
+  },
+  paidBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#166534'
   }
 });
 

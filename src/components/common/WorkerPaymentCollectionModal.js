@@ -17,7 +17,8 @@ import {
   Lock,
   Sparkles,
   Copy,
-  Check
+  Check,
+  ShieldCheck
 } from 'lucide-react-native';
 import { COLORS, SIZES, SHADOWS } from '../../constants/theme';
 import { useToast } from '../../context/ToastContext';
@@ -38,6 +39,11 @@ const WorkerPaymentCollectionModal = ({
   const [copiedRef, setCopiedRef] = useState(false);
 
   if (!booking) return null;
+
+  const isAlreadyPaid =
+    booking.paymentStatus === 'completed' ||
+    booking.paymentStatus === 'paid' ||
+    booking.paymentStatus === 'Completed';
 
   const amount = booking.amount || (booking.hourlyRate * (booking.hoursWorked || 1));
   const clientName = booking.customerId?.name || 'Customer';
@@ -64,9 +70,17 @@ const WorkerPaymentCollectionModal = ({
       }
       setTimeout(() => {
         onClose();
-      }, 800);
+      }, 500);
     } catch (err) {
-      toast?.error?.(err.message || 'Could not confirm payment.');
+      if (err.message && err.message.toLowerCase().includes('already been paid')) {
+        toast?.info?.('This booking is already marked as paid!');
+        if (onPaymentConfirmed) {
+          onPaymentConfirmed(booking._id);
+        }
+        onClose();
+      } else {
+        toast?.error?.(err.message || 'Could not confirm payment.');
+      }
     } finally {
       setLoading(false);
     }
@@ -79,7 +93,9 @@ const WorkerPaymentCollectionModal = ({
           {/* Header */}
           <View style={styles.headerRow}>
             <View>
-              <Text style={styles.modalTitle}>Collect Payment from Customer</Text>
+              <Text style={styles.modalTitle}>
+                {isAlreadyPaid ? 'Payment Receipt' : 'Collect Payment from Customer'}
+              </Text>
               <Text style={styles.modalSubtitle}>Client: {clientName} • {booking.serviceType}</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -87,89 +103,114 @@ const WorkerPaymentCollectionModal = ({
             </TouchableOpacity>
           </View>
 
-          {/* Amount Highlight Card */}
-          <View style={styles.amountCard}>
-            <Text style={styles.amountCardLabel}>Total Bill Due</Text>
-            <Text style={styles.amountCardValue}>LKR {Number(amount).toLocaleString()}</Text>
-            <Text style={styles.amountCardSub}>
-              Based on {booking.hoursWorked || 1} hr(s) of service rendered
-            </Text>
-          </View>
-
-          {/* Method Switcher Tabs */}
-          <View style={styles.tabsRow}>
-            <TouchableOpacity
-              style={[styles.tabBtn, collectionMethod === 'QR' && styles.activeTabBtn]}
-              onPress={() => setCollectionMethod('QR')}
-              activeOpacity={0.8}
-            >
-              <QrCode size={18} color={collectionMethod === 'QR' ? '#FFFFFF' : COLORS.textSecondary} />
-              <Text style={[styles.tabBtnText, collectionMethod === 'QR' && styles.activeTabBtnText]}>
-                LANKAQR Code
+          {/* If Already Paid */}
+          {isAlreadyPaid ? (
+            <View style={styles.alreadyPaidBox}>
+              <View style={styles.paidCircle}>
+                <CheckCircle2 size={42} color={COLORS.success} />
+              </View>
+              <Text style={styles.alreadyPaidTitle}>Payment Completed ✓</Text>
+              <Text style={styles.alreadyPaidAmount}>LKR {Number(amount).toLocaleString()}</Text>
+              <Text style={styles.alreadyPaidDesc}>
+                This service fee was received via <Text style={{ fontWeight: '800' }}>{booking.paymentMethod || 'LANKAQR / Cash'}</Text>.
               </Text>
-            </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.tabBtn, collectionMethod === 'Cash' && styles.activeTabBtn]}
-              onPress={() => setCollectionMethod('Cash')}
-              activeOpacity={0.8}
-            >
-              <Banknote size={18} color={collectionMethod === 'Cash' ? '#FFFFFF' : COLORS.textSecondary} />
-              <Text style={[styles.tabBtnText, collectionMethod === 'Cash' && styles.activeTabBtnText]}>
-                Cash on Hand
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* QR Method View */}
-          {collectionMethod === 'QR' && (
-            <View style={styles.qrSection}>
-              <View style={styles.qrHeaderRow}>
-                <Text style={styles.qrHelpText}>📱 Show this QR to the customer to scan:</Text>
-                <TouchableOpacity style={styles.copyRefBtn} onPress={handleCopyReference}>
-                  {copiedRef ? <Check size={12} color={COLORS.success} /> : <Copy size={12} color={COLORS.primary} />}
-                  <Text style={styles.copyRefText}>Ref: {referenceId}</Text>
-                </TouchableOpacity>
+              <View style={styles.refRow}>
+                <Text style={styles.refLabel}>Transaction Ref:</Text>
+                <Text style={styles.refValue}>{referenceId}</Text>
               </View>
 
-              {/* Official QR Code Box */}
-              <View style={styles.qrFrame}>
-                <Image source={PAYMENT_QR_IMAGE} style={styles.qrImage} resizeMode="contain" />
-              </View>
-
-              <Text style={styles.scanNotice}>
-                Customer can scan with <Text style={{ fontWeight: '800' }}>Commercial Bank Q+, BOC SmartPay, Sampath Pay, HNB Solo, FriMi, Genie,</Text> or any banking app.
-              </Text>
-
-              {/* Slide to Confirm Bar */}
-              <SlideToConfirm
-                title="Slide to Confirm QR Payment ➔"
-                confirmedTitle="QR Payment Received! ✓"
-                onConfirm={handleConfirmPayment}
-                disabled={loading}
-              />
+              <TouchableOpacity style={styles.closePaidBtn} onPress={onClose} activeOpacity={0.85}>
+                <Text style={styles.closePaidBtnText}>Done</Text>
+              </TouchableOpacity>
             </View>
-          )}
-
-          {/* Cash Method View */}
-          {collectionMethod === 'Cash' && (
-            <View style={styles.cashSection}>
-              <View style={styles.cashNoticeBox}>
-                <Banknote size={36} color={COLORS.success} />
-                <Text style={styles.cashNoticeTitle}>Collect Cash in Person</Text>
-                <Text style={styles.cashNoticeDesc}>
-                  Please collect the exact cash amount of <Text style={{ fontWeight: '800' }}>LKR {Number(amount).toLocaleString()}</Text> from {clientName}.
+          ) : (
+            <>
+              {/* Amount Highlight Card */}
+              <View style={styles.amountCard}>
+                <Text style={styles.amountCardLabel}>Total Bill Due</Text>
+                <Text style={styles.amountCardValue}>LKR {Number(amount).toLocaleString()}</Text>
+                <Text style={styles.amountCardSub}>
+                  Based on {booking.hoursWorked || 1} hr(s) of service rendered
                 </Text>
               </View>
 
-              {/* Slide to Confirm Bar */}
-              <SlideToConfirm
-                title="Slide to Confirm Cash Received ➔"
-                confirmedTitle="Cash Payment Confirmed! ✓"
-                onConfirm={handleConfirmPayment}
-                disabled={loading}
-              />
-            </View>
+              {/* Method Switcher Tabs */}
+              <View style={styles.tabsRow}>
+                <TouchableOpacity
+                  style={[styles.tabBtn, collectionMethod === 'QR' && styles.activeTabBtn]}
+                  onPress={() => setCollectionMethod('QR')}
+                  activeOpacity={0.8}
+                >
+                  <QrCode size={18} color={collectionMethod === 'QR' ? '#FFFFFF' : COLORS.textSecondary} />
+                  <Text style={[styles.tabBtnText, collectionMethod === 'QR' && styles.activeTabBtnText]}>
+                    LANKAQR Code
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.tabBtn, collectionMethod === 'Cash' && styles.activeTabBtn]}
+                  onPress={() => setCollectionMethod('Cash')}
+                  activeOpacity={0.8}
+                >
+                  <Banknote size={18} color={collectionMethod === 'Cash' ? '#FFFFFF' : COLORS.textSecondary} />
+                  <Text style={[styles.tabBtnText, collectionMethod === 'Cash' && styles.activeTabBtnText]}>
+                    Cash on Hand
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* QR Method View */}
+              {collectionMethod === 'QR' && (
+                <View style={styles.qrSection}>
+                  <View style={styles.qrHeaderRow}>
+                    <Text style={styles.qrHelpText}>📱 Show this QR to customer:</Text>
+                    <TouchableOpacity style={styles.copyRefBtn} onPress={handleCopyReference}>
+                      {copiedRef ? <Check size={12} color={COLORS.success} /> : <Copy size={12} color={COLORS.primary} />}
+                      <Text style={styles.copyRefText}>Ref: {referenceId}</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Official QR Code Box */}
+                  <View style={styles.qrFrame}>
+                    <Image source={PAYMENT_QR_IMAGE} style={styles.qrImage} resizeMode="contain" />
+                  </View>
+
+                  <Text style={styles.scanNotice}>
+                    Customer scans using <Text style={{ fontWeight: '800' }}>Commercial Bank Q+, BOC SmartPay, Sampath Pay, HNB Solo, FriMi, Genie,</Text> or any banking app.
+                  </Text>
+
+                  {/* Slide to Confirm Bar */}
+                  <SlideToConfirm
+                    title="Slide to Confirm QR Payment ➔"
+                    confirmedTitle="QR Payment Received! ✓"
+                    onConfirm={handleConfirmPayment}
+                    disabled={loading}
+                  />
+                </View>
+              )}
+
+              {/* Cash Method View */}
+              {collectionMethod === 'Cash' && (
+                <View style={styles.cashSection}>
+                  <View style={styles.cashNoticeBox}>
+                    <Banknote size={36} color={COLORS.success} />
+                    <Text style={styles.cashNoticeTitle}>Collect Cash in Person</Text>
+                    <Text style={styles.cashNoticeDesc}>
+                      Please collect the exact cash amount of <Text style={{ fontWeight: '800' }}>LKR {Number(amount).toLocaleString()}</Text> from {clientName}.
+                    </Text>
+                  </View>
+
+                  {/* Slide to Confirm Bar */}
+                  <SlideToConfirm
+                    title="Slide to Confirm Cash Received ➔"
+                    confirmedTitle="Cash Payment Confirmed! ✓"
+                    onConfirm={handleConfirmPayment}
+                    disabled={loading}
+                  />
+                </View>
+              )}
+            </>
           )}
         </View>
       </View>
@@ -347,6 +388,72 @@ const styles = StyleSheet.create({
     color: '#15803D',
     textAlign: 'center',
     lineHeight: 18
+  },
+  alreadyPaidBox: {
+    alignItems: 'center',
+    paddingVertical: 20
+  },
+  paidCircle: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#DCFCE7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12
+  },
+  alreadyPaidTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#166534',
+    marginBottom: 4
+  },
+  alreadyPaidAmount: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: COLORS.primary,
+    marginBottom: 8
+  },
+  alreadyPaidDesc: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
+    paddingHorizontal: 14,
+    marginBottom: 16
+  },
+  refRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: SIZES.radiusFull,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 20,
+    gap: 6
+  },
+  refLabel: {
+    fontSize: 12,
+    color: COLORS.textMuted
+  },
+  refValue: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary
+  },
+  closePaidBtn: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 36,
+    borderRadius: SIZES.radiusFull,
+    ...SHADOWS.sm
+  },
+  closePaidBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800'
   }
 });
 
