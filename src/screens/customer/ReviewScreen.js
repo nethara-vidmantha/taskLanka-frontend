@@ -12,7 +12,7 @@ import {
 import { Star, MessageSquare, ArrowLeft, CheckCircle2 } from 'lucide-react-native';
 import { COLORS, SIZES, SHADOWS } from '../../constants/theme';
 import { useLanguage } from '../../context/LanguageContext';
-import { reviewApi } from '../../api';
+import { useToast } from '../../context/ToastContext';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import StarRating from '../../components/common/StarRating';
@@ -21,6 +21,7 @@ import Header from '../../components/common/Header';
 const ReviewScreen = ({ navigation, route }) => {
   const { booking } = route.params;
   const { t } = useLanguage();
+  const toast = useToast();
 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
@@ -39,16 +40,13 @@ const ReviewScreen = ({ navigation, route }) => {
         comment
       });
 
-      Alert.alert(
-        'Thank You! 🌟',
-        'Your rating and review has been submitted. It helps build a trusted service community in Sri Lanka.',
-        [
-          {
-            text: 'Go to Home',
-            onPress: () => navigation.navigate('Home')
-          }
-        ]
-      );
+      toast?.success?.('Thank you! Your review has been submitted 🌟');
+
+      // Auto-direct to Home Screen immediately
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }]
+      });
     } catch (err) {
       Alert.alert('Review Notice', err.message || 'Could not submit review.');
     } finally {

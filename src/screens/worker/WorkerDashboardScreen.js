@@ -288,7 +288,7 @@ const WorkerDashboardScreen = ({ navigation }) => {
                   <Text style={styles.activeJobService}>{b.serviceType}</Text>
                 </View>
                 <Badge
-                  label={b.status === 'In Progress' ? 'Timer Running ⏱️' : 'Accepted ✓'}
+                  label={b.status === 'In Progress' ? 'Timer Running' : 'Accepted ✓'}
                   variant={b.status === 'In Progress' ? 'warning' : 'info'}
                 />
               </View>
@@ -311,7 +311,7 @@ const WorkerDashboardScreen = ({ navigation }) => {
               >
                 <Compass size={16} color={COLORS.primary} />
                 <Text style={styles.directionsBtnText}>
-                  🧭 Open in Google Maps (Turn-by-Turn GPS)
+                  Open in Google Maps (Turn-by-Turn GPS)
                 </Text>
               </TouchableOpacity>
 
@@ -319,7 +319,7 @@ const WorkerDashboardScreen = ({ navigation }) => {
               <View style={styles.serviceButtonsRow}>
                 {b.status === 'Accepted' && (
                   <Button
-                    title="▶ Start Service (Start Timer)"
+                    title="Start Service (Start Timer)"
                     variant="secondary"
                     size="md"
                     icon={<Play size={16} color="#FFFFFF" />}
@@ -329,7 +329,7 @@ const WorkerDashboardScreen = ({ navigation }) => {
                 )}
 
                 <Button
-                  title="⏹ Stop Service & Bill"
+                  title="Stop Service & Bill"
                   variant="primary"
                   size="md"
                   icon={<Square size={16} color="#FFFFFF" />}

@@ -238,7 +238,7 @@ const BookingDetailScreen = ({ navigation, route }) => {
           >
             <Compass size={16} color={COLORS.primary} />
             <Text style={styles.directionsBtnText}>
-              🧭 Open in Google Maps (Turn-by-Turn Driving Navigation)
+              Open in Google Maps (Turn-by-Turn Driving Navigation)
             </Text>
           </TouchableOpacity>
 
