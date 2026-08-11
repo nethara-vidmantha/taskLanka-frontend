@@ -1,54 +1,68 @@
 import * as ImagePicker from 'expo-image-picker';
-import { createClient } from '@supabase/supabase-js';
 import { Alert, Platform } from 'react-native';
 
-// Live TaskLanka Supabase Storage Configuration
+// TaskLanka Supabase Storage Configuration
 export const SUPABASE_CONFIG = {
   url: process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://igkjrsielojdzobrvcui.supabase.co',
   anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_K2Qfwhw-25FR8Od_35T_ZA_2J26tJVJ',
   bucketName: process.env.EXPO_PUBLIC_SUPABASE_BUCKET || 'profile-pictures'
 };
 
-// Safe React Native client initialization
-let supabaseClient = null;
-try {
-  supabaseClient = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
-    auth: {
-      persistSession: false,
-      detectSessionInUrl: false,
-      autoRefreshToken: false
-    }
-  });
-} catch (e) {
-  console.warn('Supabase initialization fallback:', e.message);
-}
-
-export const supabase = supabaseClient;
-
 /**
- * Configure Supabase credentials dynamically
+ * Pick an image from phone's Gallery or Camera
  */
-export const configureSupabase = (url, anonKey, bucketName = 'profile-pictures') => {
-  SUPABASE_CONFIG.url = url;
-  SUPABASE_CONFIG.anonKey = anonKey;
-  SUPABASE_CONFIG.bucketName = bucketName;
+export const pickImageFromDevice = async (useCamera = false) => {
   try {
-    supabaseClient = createClient(url, anonKey, {
-      auth: {
-        persistSession: false,
-        detectSessionInUrl: false,
-        autoRefreshToken: false
+    if (useCamera) {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Denied', 'Camera access is required to take a profile photo.');
+        return null;
       }
-    });
-  } catch (e) {
-    console.warn('Dynamic Supabase initialization error:', e.message);
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+        base64: true
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        return result.assets[0];
+      }
+    } else {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Denied', 'Gallery access is required to pick a profile photo.');
+        return null;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+        base64: true
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        return result.assets[0];
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Error picking image from device:', error);
+    Alert.alert('Image Picker Error', error.message || 'Could not access photos.');
+    return null;
   }
 };
 
 /**
- * Base64 string to ArrayBuffer helper for React Native / Expo binary uploads
+ * Base64 string to Uint8Array helper for React Native / Expo binary uploads
  */
-const base64ToArrayBuffer = (base64) => {
+const base64ToUint8Array = (base64) => {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   let bufferLength = base64.length * 0.75;
   const len = base64.length;
@@ -81,97 +95,48 @@ const base64ToArrayBuffer = (base64) => {
     }
   }
 
-  return arrayBuffer;
+  return bytes;
 };
 
 /**
- * Pick an image from the phone's Gallery or Camera
- */
-export const pickImageFromDevice = async (useCamera = false) => {
-  try {
-    if (useCamera) {
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Camera access is required to take a profile photo.');
-        return null;
-      }
-
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-        base64: true
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        return result.assets[0];
-      }
-    } else {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Gallery access is required to pick a profile photo.');
-        return null;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-        base64: true
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        return result.assets[0];
-      }
-    }
-
-    return null;
-  } catch (error) {
-    console.error('Error picking image from device:', error);
-    Alert.alert('Image Picker Error', error.message || 'Could not access photos.');
-    return null;
-  }
-};
-
-/**
- * Upload Image to live Supabase Storage 'profile-pictures' Bucket
+ * Upload Image to live Supabase Storage bucket
  * Returns the public HTTPS URL directly
  */
 export const uploadImageToSupabase = async (imageAsset, customFolder = 'avatars') => {
   if (!imageAsset) return null;
 
   const fileName = `${customFolder}/${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
+  const uploadUrl = `${SUPABASE_CONFIG.url}/storage/v1/object/${SUPABASE_CONFIG.bucketName}/${fileName}`;
 
   try {
-    if (supabaseClient && imageAsset.base64) {
-      const arrayBuffer = base64ToArrayBuffer(imageAsset.base64);
+    if (imageAsset.base64) {
+      const binaryData = base64ToUint8Array(imageAsset.base64);
 
-      const { data, error } = await supabaseClient.storage
-        .from(SUPABASE_CONFIG.bucketName)
-        .upload(fileName, arrayBuffer, {
-          contentType: 'image/jpeg',
-          upsert: true
-        });
+      const response = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Content-Type': 'image/jpeg',
+          'x-upsert': 'true'
+        },
+        body: binaryData
+      });
 
-      if (error) {
-        console.warn('Supabase upload notice:', error.message);
+      if (response.ok) {
+        const publicUrl = `${SUPABASE_CONFIG.url}/storage/v1/object/public/${SUPABASE_CONFIG.bucketName}/${fileName}`;
+        console.log('✓ Successfully uploaded image to Supabase:', publicUrl);
+        return publicUrl;
       } else {
-        const { data: publicUrlData } = supabaseClient.storage
-          .from(SUPABASE_CONFIG.bucketName)
-          .getPublicUrl(fileName);
-
-        if (publicUrlData?.publicUrl) {
-          return publicUrlData.publicUrl;
-        }
+        const errJson = await response.json().catch(() => ({}));
+        console.warn('Supabase storage upload returned status:', response.status, errJson);
       }
     }
   } catch (err) {
-    console.warn('Supabase storage upload error:', err.message);
+    console.warn('Supabase storage upload network error:', err.message);
   }
 
-  // Resilient fallback: Return Base64 or local URI
+  // Graceful fallback for local development: return base64 data URI
   if (imageAsset.base64) {
     return `data:image/jpeg;base64,${imageAsset.base64}`;
   }
