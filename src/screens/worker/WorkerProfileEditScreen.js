@@ -197,7 +197,7 @@ const WorkerProfileEditScreen = ({ navigation }) => {
 
         {/* Rate Setting Card */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>💰 Hourly Rate Settings</Text>
+          <Text style={styles.sectionTitle}>Hourly Rate Settings</Text>
           <Input
             label="Your Hourly Labor Rate (LKR / hr)"
             placeholder="1500"
@@ -213,7 +213,7 @@ const WorkerProfileEditScreen = ({ navigation }) => {
 
         {/* District & Location */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>📍 Service Area & District</Text>
+          <Text style={styles.sectionTitle}>Service Area & District</Text>
           <TouchableOpacity
             style={styles.townSelectorButton}
             onPress={() => setTownModalVisible(true)}
@@ -244,7 +244,7 @@ const WorkerProfileEditScreen = ({ navigation }) => {
 
         {/* Skills & Experience */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>🛠️ Skills & Experience</Text>
+          <Text style={styles.sectionTitle}>Skills & Experience</Text>
           <Input
             label="Years of Experience"
             placeholder="5"
@@ -272,7 +272,7 @@ const WorkerProfileEditScreen = ({ navigation }) => {
 
         {/* Identity NIC */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>🪪 Identity Verification</Text>
+          <Text style={styles.sectionTitle}>Identity Verification</Text>
           <Input
             label="National Identity Card (NIC) Number"
             placeholder="198812345678"
