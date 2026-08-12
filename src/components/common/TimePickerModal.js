@@ -96,7 +96,7 @@ const TimePickerModal = ({
           </View>
 
           <Text style={styles.helperText}>
-            ⏱️ Appointments are scheduled in 30-minute intervals for punctuality.
+            Appointments are scheduled in 30-minute intervals for punctuality.
           </Text>
 
           <ScrollView

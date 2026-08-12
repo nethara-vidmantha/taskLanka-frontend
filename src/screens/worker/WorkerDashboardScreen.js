@@ -103,7 +103,7 @@ const WorkerDashboardScreen = ({ navigation }) => {
   const handleStartService = async (bookingId) => {
     try {
       await bookingApi.startService(bookingId);
-      Alert.alert('Service Started! ⏱️', 'Hourly timer is now running. Tap "Stop Service" once work is completed to calculate the total bill.');
+      Alert.alert('Service Started!', 'Hourly timer is now running. Tap "Stop Service" once work is completed to calculate the total bill.');
       fetchWorkerData();
     } catch (err) {
       Alert.alert('Error', err.message);

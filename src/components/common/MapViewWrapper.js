@@ -417,7 +417,7 @@ const MapViewWrapper = ({
                   </Text>
                 </View>
                 <Text style={styles.etaText}>
-                  🚗 {eta} • {distanceVal} km away
+                  {eta} • {distanceVal} km away
                 </Text>
               </View>
             </View>

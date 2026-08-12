@@ -164,7 +164,7 @@ const WorkerPaymentCollectionModal = ({
               {collectionMethod === 'QR' && (
                 <View style={styles.qrSection}>
                   <View style={styles.qrHeaderRow}>
-                    <Text style={styles.qrHelpText}>📱 Show this QR to customer:</Text>
+                    <Text style={styles.qrHelpText}>Show this QR to customer:</Text>
                     <TouchableOpacity style={styles.copyRefBtn} onPress={handleCopyReference}>
                       {copiedRef ? <Check size={12} color={COLORS.success} /> : <Copy size={12} color={COLORS.primary} />}
                       <Text style={styles.copyRefText}>Ref: {referenceId}</Text>

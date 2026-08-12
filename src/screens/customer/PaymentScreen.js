@@ -57,7 +57,7 @@ const PaymentScreen = ({ navigation, route }) => {
       if (res.data) {
         toast?.success?.(`Payment intent recorded. Waiting for ${workerName} to confirm!`);
         Alert.alert(
-          'Payment Submitted! 🎉',
+          'Payment Submitted!',
           paymentMethod === 'QR'
             ? `Please ensure you have scanned the QR code shown on ${workerName}'s mobile screen and completed the transfer of LKR ${amount}.`
             : `Please hand over LKR ${amount} in cash to ${workerName}. The worker will slide to confirm on their screen.`,

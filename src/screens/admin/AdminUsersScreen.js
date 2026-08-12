@@ -86,7 +86,7 @@ const AdminUsersScreen = ({ navigation }) => {
                     />
                   </View>
                   <Text style={styles.emailText}>{u.email}</Text>
-                  <Text style={styles.phoneText}>📞 {u.phone || '0771234567'} • {u.location?.district || 'Colombo'}</Text>
+                  <Text style={styles.phoneText}>{u.phone || '0771234567'} • {u.location?.district || 'Colombo'}</Text>
                 </View>
               </View>
 

@@ -1,25 +1,26 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Animated } from 'react-native';
-import { Wrench } from 'lucide-react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Animated, Image, StatusBar } from 'react-native';
 import { COLORS, SIZES, SHADOWS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 
+const LOGO_IMAGE = require('../../../assets/logo.png');
+
 const SplashScreen = ({ navigation }) => {
   const { isAuthenticated, isLoading } = useAuth();
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: 1,
-        tension: 20,
-        friction: 7,
+        tension: 25,
+        friction: 6,
         useNativeDriver: true
       }),
       Animated.timing(opacityAnim, {
         toValue: 1,
-        duration: 600,
+        duration: 700,
         useNativeDriver: true
       })
     ]).start();
@@ -31,13 +32,15 @@ const SplashScreen = ({ navigation }) => {
         if (!isAuthenticated) {
           navigation.replace('Login');
         }
-      }, 1000);
+      }, 1200);
       return () => clearTimeout(timer);
     }
   }, [isLoading, isAuthenticated]);
 
   return (
     <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+
       <Animated.View
         style={[
           styles.logoBox,
@@ -47,9 +50,11 @@ const SplashScreen = ({ navigation }) => {
           }
         ]}
       >
-        <View style={styles.logoBadge}>
-          <Wrench size={36} color="#FFFFFF" />
+        {/* Official TaskLanka Logo Image */}
+        <View style={styles.logoCard}>
+          <Image source={LOGO_IMAGE} style={styles.logoImage} resizeMode="contain" />
         </View>
+
         <Text style={styles.logoText}>
           Task<Text style={styles.logoHighlight}>ලංකා</Text>
         </Text>
@@ -57,7 +62,7 @@ const SplashScreen = ({ navigation }) => {
       </Animated.View>
 
       <View style={styles.footer}>
-        <ActivityIndicator color="#FFFFFF" size="small" />
+        <ActivityIndicator color={COLORS.primary} size="small" />
         <Text style={styles.loadingText}>Starting TaskLanka...</Text>
       </View>
     </View>
@@ -67,7 +72,7 @@ const SplashScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24
@@ -75,30 +80,32 @@ const styles = StyleSheet.create({
   logoBox: {
     alignItems: 'center'
   },
-  logoBadge: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: COLORS.secondary,
+  logoCard: {
+    width: 140,
+    height: 140,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    ...SHADOWS.lg
+    marginBottom: 20,
+    ...SHADOWS.md
+  },
+  logoImage: {
+    width: 130,
+    height: 130
   },
   logoText: {
-    fontSize: 44,
+    fontSize: 42,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: COLORS.primary,
     letterSpacing: 1
   },
   logoHighlight: {
     color: COLORS.secondary
   },
   tagline: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.9)',
+    fontSize: 13,
+    color: COLORS.textSecondary,
     marginTop: 8,
     textAlign: 'center',
     fontWeight: '600'
@@ -109,10 +116,10 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   loadingText: {
-    color: 'rgba(255, 255, 255, 0.75)',
+    color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 10,
-    fontWeight: '600'
+    fontWeight: '700'
   }
 });
 

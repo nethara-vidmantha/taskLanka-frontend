@@ -100,7 +100,7 @@ const AdminWorkersScreen = ({ navigation }) => {
                       {(w.category || '').toUpperCase()} • {w.district}
                     </Text>
                     <Text style={styles.nicText}>
-                      🪪 NIC: {w.nicVerification?.nicNumber || '198812345678'}
+                      NIC: {w.nicVerification?.nicNumber || '198812345678'}
                     </Text>
                   </View>
                 </View>

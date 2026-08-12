@@ -145,7 +145,7 @@ const WorkerProfileEditScreen = ({ navigation }) => {
 
         {/* Identity & Photo Card */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>👤 Personal & Profile Photo</Text>
+          <Text style={styles.sectionTitle}>Personal & Profile Photo</Text>
 
           <View style={styles.photoUploadBox}>
             <View style={styles.avatarPreviewContainer}>
