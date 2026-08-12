@@ -150,9 +150,9 @@ const LoginScreen = ({ navigation }) => {
 
     try {
       setForgotLoading(true);
-      await authApi.forgotPassword(forgotEmail.trim());
+      const res = await authApi.forgotPassword(forgotEmail.trim());
       setForgotStep(2);
-      toast.success(`Verification code sent to ${forgotEmail.trim()}! Please check your inbox.`);
+      toast.success(res.message || `Verification code sent to ${forgotEmail.trim()}!`);
     } catch (err) {
       toast.error(err.message || 'Could not send verification code.');
     } finally {
@@ -166,13 +166,25 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
 
+    if (newPassword.trim().length < 6) {
+      toast.warning('New password must be at least 6 characters long.');
+      return;
+    }
+
     try {
       setForgotLoading(true);
-      await authApi.resetPassword(forgotEmail.trim(), forgotOtp.trim(), newPassword.trim());
-      toast.success('🎉 Password reset successfully! You can now sign in.');
-      setPassword(newPassword);
-      setEmail(forgotEmail);
+      const res = await authApi.resetPassword(forgotEmail.trim(), forgotOtp.trim(), newPassword.trim());
+      toast.success('🎉 Password reset successfully!');
+      setPassword(newPassword.trim());
+      setEmail(forgotEmail.trim());
       setForgotModalVisible(false);
+
+      // Attempt instant login with new password
+      try {
+        await login(forgotEmail.trim(), newPassword.trim());
+      } catch (loginErr) {
+        // User can manually sign in
+      }
     } catch (err) {
       toast.error(err.message || 'Invalid code or password reset failed.');
     } finally {
